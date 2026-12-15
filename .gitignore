@@ -32,3 +32,6 @@ Inspeccionar_*
 APLICAR-*
 
 Turnos.tsx.nuevo.tsx
+
+!src/components/Auditoria.tsx
+!src/**/*.tsx
