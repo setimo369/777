@@ -1,0 +1,6 @@
+{
+  "name": "FLOTAIA Enterprise",
+  "description": "Plataforma empresarial de gestión de flotas con autenticación real, almacenamiento y auditoría.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

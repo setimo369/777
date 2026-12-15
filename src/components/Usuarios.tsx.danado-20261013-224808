@@ -1,0 +1,112 @@
+from pathlib import Path
+import re
+
+raw = Path("/mnt/data/Markdown pegado(10).md").read_text(encoding="utf-8")
+text = raw.replace("\u00a0", " ")
+text = re.sub(r"^\s*\[L\d+\]\s?", "", text, flags=re.MULTILINE)
+for old, new in [(r"\<","<"),(r"\>",">"),(r"\`","`"),(r"\*","*"),(r"\.","."),(r"\@","@"),(r"\_","_"),(r"\:",":")]:
+    text = text.replace(old, new)
+code = "\n".join(line.rstrip() for line in text.splitlines() if line.strip()) + "\n"
+
+anchor = '  const handleToggleEstado = async (user: Usuario) => {'
+handlers = '''  const handleAcceptCreation = () => {
+    setIsModalOpen(false);
+    setActivation(null);
+    setEditingUsuario(null);
+    setId("");
+    setNombre("");
+    setApellido("");
+    setCorreo("");
+    setTelefono("");
+    setRol("Conductor");
+    setEmpresaId(empresas[0]?.id.toString() || "");
+    setErrorMsg("");
+    setSuccessMsg("Usuario creado correctamente. El enlace de activación quedó disponible para compartir antes de cerrar.");
+  };
+
+  const handleCancelCreation = () => {
+    const message = activation
+      ? "El usuario ya fue creado y guardado. Cancelar solo cerrará esta ventana; no eliminará el usuario ni revocará el enlace. ¿Deseas continuar?"
+      : "¿Deseas cerrar el formulario? Los cambios que no hayas guardado se perderán.";
+    if (!window.confirm(message)) return;
+    setIsModalOpen(false);
+    setActivation(null);
+    setEditingUsuario(null);
+    setErrorMsg("");
+  };
+
+'''
+if code.count(anchor) != 1:
+    raise ValueError(f"No se encontró una única zona para insertar manejadores: {code.count(anchor)}")
+code = code.replace(anchor, handlers + anchor, 1)
+
+old_footer = '''              <div className="border-t border-slate-100 pt-4 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="px-4 py-2 border-2 border-[#1A1A1A] text-[#1A1A1A] hover:bg-slate-100 font-bold uppercase text-[10px] transition-colors cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="px-4 py-2 bg-[#FF6321] hover:bg-[#e05318] text-white font-black uppercase text-[10px] tracking-wider transition-colors flex items-center gap-1 cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : "invisible"}`} />
+                  {editingUsuario ? "Guardar Cambios" : "Crear Usuario"}
+                </button>
+              </div>'''
+new_footer = '''              <div className="border-t border-slate-100 pt-4 flex justify-end gap-2">
+                {activation ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleCancelCreation}
+                      className="px-4 py-2 border-2 border-[#1A1A1A] text-[#1A1A1A] hover:bg-slate-100 font-bold uppercase text-[10px] transition-colors cursor-pointer"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleAcceptCreation}
+                      className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white font-black uppercase text-[10px] tracking-wider transition-colors cursor-pointer"
+                    >
+                      Aceptar
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleCancelCreation}
+                      className="px-4 py-2 border-2 border-[#1A1A1A] text-[#1A1A1A] hover:bg-slate-100 font-bold uppercase text-[10px] transition-colors cursor-pointer"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={isLoading}
+                      className="px-4 py-2 bg-[#FF6321] hover:bg-[#e05318] text-white font-black uppercase text-[10px] tracking-wider transition-colors flex items-center gap-1 cursor-pointer"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : "invisible"}`} />
+                      {editingUsuario ? "Guardar Cambios" : "Crear Usuario"}
+                    </button>
+                  </>
+                )}
+              </div>'''
+if code.count(old_footer) != 1:
+    raise ValueError(f"No se encontró exactamente un pie de formulario: {code.count(old_footer)}")
+code = code.replace(old_footer, new_footer, 1)
+
+assert 'const handleAcceptCreation = () =>' in code
+assert 'const handleCancelCreation = () =>' in code
+assert 'onClick={handleAcceptCreation}' in code
+assert 'onClick={handleCancelCreation}' in code
+assert code.count('export default function Usuarios') == 1
+
+out = Path("/mnt/data/Usuarios.tsx")
+out.write_text(code, encoding="utf-8", newline="\n")
+print(f"Archivo completo preparado: {out}")
+print(f"Tamaño: {out.stat().st_size:,} bytes")
+print("Validación textual: manejadores Aceptar/Cancelar y pie condicional presentes.")
