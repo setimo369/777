@@ -38,3 +38,6 @@ Turnos.tsx.nuevo.tsx
 
 !src/components/Auditoria.tsx
 !src/**/*.tsx
+
+!src/components/Auditoria.tsx
+!src/**/*.tsx
